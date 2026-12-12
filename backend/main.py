@@ -39,3 +39,15 @@ def register(data: Credentials):
         if not user:
             raise HTTPException(409, "Email already registered")
         return user
+
+from datetime import datetime, timezone, timedelta
+import jwt
+
+@app.post("/api/auth/login")
+def login(data: Credentials):
+    with engine.connect() as db:
+        user = db.execute(text("SELECT * FROM users WHERE email=:email"),dict(email=data.email.lower())).mappings().first()
+    if not user or not bcrypt.checkpw(data.password.encode(),user.password_hash.encode()):
+        raise HTTPException(401,"Invalid email or password")
+    token = jwt.encode({"sub":str(user.id),"exp":datetime.now(timezone.utc)+timedelta(hours=4)},os.environ["JWT_SECRET"],algorithm="HS256")
+    return dict(access_token=token,token_type="bearer",is_admin=user.is_admin)
