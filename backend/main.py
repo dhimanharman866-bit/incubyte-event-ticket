@@ -1,4 +1,5 @@
 import os
+
 import bcrypt
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -40,14 +41,34 @@ def register(data: Credentials):
             raise HTTPException(409, "Email already registered")
         return user
 
-from datetime import datetime, timezone, timedelta
+
+from datetime import datetime, timedelta, timezone
+
 import jwt
+
 
 @app.post("/api/auth/login")
 def login(data: Credentials):
     with engine.connect() as db:
-        user = db.execute(text("SELECT * FROM users WHERE email=:email"),dict(email=data.email.lower())).mappings().first()
-    if not user or not bcrypt.checkpw(data.password.encode(),user.password_hash.encode()):
-        raise HTTPException(401,"Invalid email or password")
-    token = jwt.encode({"sub":str(user.id),"exp":datetime.now(timezone.utc)+timedelta(hours=4)},os.environ["JWT_SECRET"],algorithm="HS256")
-    return dict(access_token=token,token_type="bearer",is_admin=user.is_admin)
+        user = (
+            db.execute(
+                text("SELECT * FROM users WHERE email=:email"),
+                dict(email=data.email.lower()),
+            )
+            .mappings()
+            .first()
+        )
+    if not user or not bcrypt.checkpw(
+        data.password.encode(), user.password_hash.encode()
+    ):
+        raise HTTPException(401, "Invalid email or password")
+    token = issue_token(user.id)
+    return dict(access_token=token, token_type="bearer", is_admin=user.is_admin)
+
+
+def issue_token(user_id):
+    return jwt.encode(
+        {"sub": str(user_id), "exp": datetime.now(timezone.utc) + timedelta(hours=4)},
+        os.environ["JWT_SECRET"],
+        algorithm="HS256",
+    )
