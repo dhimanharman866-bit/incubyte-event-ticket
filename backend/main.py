@@ -149,3 +149,56 @@ def events(
             .mappings()
             .all()
         )
+
+from pydantic import AwareDatetime
+from sqlalchemy.exc import IntegrityError
+
+def require_admin(user=Depends(current_user)):
+    if not user.is_admin:
+        raise HTTPException(403,"Administrator required")
+    return user
+
+class EventData(BaseModel):
+    model_config=ConfigDict(str_strip_whitespace=True,str_min_length=1)
+    code:str
+    name:str
+    venue:str
+    category:str
+    starts_at:AwareDatetime
+    price:Decimal=Field(ge=0,max_digits=12,decimal_places=2)
+
+class NewEvent(EventData):
+    seats:int=Field(strict=True,ge=0,le=2147483647)
+
+class ExtraSeats(BaseModel):
+    seats:int=Field(strict=True,gt=0,le=2147483647)
+
+def change_event(sql,**params):
+    try:
+        with engine.begin() as db:
+            result=db.execute(text(sql+" RETURNING *"),params).mappings().first()
+            if not result:
+                raise HTTPException(404,"Event not found")
+            return result
+    except IntegrityError as error:
+        if error.orig.pgcode=="23505":
+            raise HTTPException(409,"Event code already exists")
+        raise
+
+@app.post("/api/events",status_code=201)
+def create_event(data:NewEvent,user=Depends(require_admin)):
+    return change_event("""INSERT INTO events(code,name,venue,category,starts_at,price,seats)
+        VALUES(:code,:name,:venue,:category,:starts_at,:price,:seats)""",**data.model_dump())
+
+@app.put("/api/events/{id}")
+def update_event(id:int,data:EventData,user=Depends(require_admin)):
+    return change_event("""UPDATE events SET code=:code,name=:name,venue=:venue,
+        category=:category,starts_at=:starts_at,price=:price WHERE id=:id""",id=id,**data.model_dump())
+
+@app.delete("/api/events/{id}",status_code=204)
+def delete_event(id:int,user=Depends(require_admin)):
+    change_event("DELETE FROM events WHERE id=:id",id=id)
+
+@app.post("/api/events/{id}/add-seats")
+def add_seats(id:int,data:ExtraSeats,user=Depends(require_admin)):
+    return change_event("UPDATE events SET seats=seats+:seats WHERE id=:id",id=id,seats=data.seats)
