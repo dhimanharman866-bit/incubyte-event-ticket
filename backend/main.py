@@ -187,6 +187,8 @@ def change_event(sql, **params):
                 raise HTTPException(404, "Event not found")
             return result
     except IntegrityError as error:
+        if error.orig.pgcode == "23503":
+            raise HTTPException(409,"Events with booking history cannot be deleted")
         if error.orig.pgcode == "23505":
             raise HTTPException(409, "Event code already exists")
         raise
@@ -229,3 +231,22 @@ def add_seats(id: int, data: ExtraSeats):
 
 
 app.include_router(management)
+
+class TicketRequest(BaseModel):
+    tickets:int=Field(strict=True,gt=0)
+
+@app.post("/api/events/{id}/book",status_code=201)
+def book(id:int,data:TicketRequest,user=Depends(current_user)):
+    with engine.begin() as db:
+        event=db.execute(text("SELECT * FROM events WHERE id=:id FOR UPDATE"),dict(id=id)).mappings().first()
+        if not event:
+            raise HTTPException(404,"Event not found")
+        if event.starts_at<=datetime.now(timezone.utc):
+            raise HTTPException(409,"Event has started")
+        if event.seats<data.tickets:
+            raise HTTPException(409,"Not enough seats available")
+        db.execute(text("UPDATE events SET seats=seats-:n WHERE id=:id"),dict(id=id,n=data.tickets))
+        return db.execute(text("""INSERT INTO bookings(user_id,event_id,tickets,total_price)
+          VALUES(:uid,:id,:n,:total) RETURNING *"""),
+          dict(uid=user.id,id=id,n=data.tickets,total=event.price*data.tickets)).mappings().one()
+
