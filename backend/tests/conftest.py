@@ -36,9 +36,6 @@ def client(database):
         yield client
 
 
-from sqlalchemy import text
-
-
 @pytest.fixture
 def identity(client, database):
     def create(admin=False):

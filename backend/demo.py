@@ -1,11 +1,14 @@
 """Create a new local administrator and optional sample calendar."""
 
+import argparse
 from datetime import datetime, timedelta, timezone
 from getpass import getpass
-import argparse
+
 import bcrypt
 from sqlalchemy import text
-from backend.main import engine, Credentials
+
+from backend.auth import Credentials
+from backend.database import engine
 
 
 def main():
