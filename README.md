@@ -106,4 +106,8 @@ I used OpenAI Codex to interpret the assessment, write API tests, implement the 
 
 AI accelerated the repetitive setup and helped exercise the same workflows at the HTTP, database and browser levels. The checks mattered. The first admin browser run matched two inputs, so the locator had to be scoped to the dialog. A separate regression test showed that default validation errors echoed short passwords. The final handler includes only field locations and messages. These findings illustrate why I relied on observed failures and stored state to evaluate generated code.
 
-The [prompts directory](prompts/) contains a working conversation copy. Supply the final native conversation export or a public share link for every assessment session before submission. Redact only credentials, personal information and local paths. Review this reflection against your own experience before submitting.
+### Prompts and verification
+
+The [prompt index](prompts/README.md) links each request to its location in the available Codex transcript. It also identifies the tests and implementation files that document the outcome. The [pytest report](docs/results.xml) records individual test results, and the [verification notes](docs/verification.md) cover the browser checks.
+
+The conversation archive is incomplete. The assessment requires a native export or public share link for every session, including later UI work.
