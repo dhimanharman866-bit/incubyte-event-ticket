@@ -271,3 +271,10 @@ def locked_event(db, id):
     if not event:
         raise HTTPException(404, "Event not found")
     return event
+
+@app.get("/api/bookings/me")
+def my_bookings(user=Depends(current_user)):
+    with engine.connect() as db:
+        return db.execute(text("""SELECT b.*, e.name,e.category,e.venue,e.starts_at,e.code
+        FROM bookings b JOIN events e ON e.id=b.event_id
+        WHERE b.user_id=:uid ORDER BY b.booked_at DESC"""),dict(uid=user.id)).mappings().all()
