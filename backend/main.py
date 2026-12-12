@@ -7,6 +7,7 @@ from sqlalchemy import create_engine, text
 app = FastAPI()
 engine = create_engine(os.environ["DATABASE_URL"])
 
+
 class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: EmailStr
@@ -19,14 +20,22 @@ class Credentials(BaseModel):
             raise ValueError("Password exceeds 72 bytes")
         return value
 
+
 @app.post("/api/auth/register", status_code=201)
 def register(data: Credentials):
     hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt()).decode()
     with engine.begin() as db:
-        user = db.execute(text("""
+        user = (
+            db.execute(
+                text("""
             INSERT INTO users(email,password_hash) VALUES (:email,:hashed)
             ON CONFLICT(email) DO NOTHING RETURNING id,email,is_admin
-        """), dict(email=data.email.lower(), hashed=hashed)).mappings().first()
+        """),
+                dict(email=data.email.lower(), hashed=hashed),
+            )
+            .mappings()
+            .first()
+        )
         if not user:
             raise HTTPException(409, "Email already registered")
         return user
