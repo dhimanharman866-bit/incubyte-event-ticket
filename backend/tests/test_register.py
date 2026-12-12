@@ -56,3 +56,10 @@ def test_password_is_hashed_and_credentials_are_omitted_from_response(
     assert "password" not in response.text.lower()
     assert registration["password"] not in response.text
     assert password_hash not in response.text
+
+def test_invalid_credentials_are_not_echoed(client, registration):
+    secret = "s3cret"
+    for action in ("register", "login"):
+        response = client.post(f"/api/auth/{action}", json={**registration, "password": secret})
+        assert response.status_code == 422
+        assert secret not in response.text
