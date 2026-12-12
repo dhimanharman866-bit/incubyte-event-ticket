@@ -2,6 +2,12 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Ticket,
+  AudioLines,
+  Drama,
+  Mic,
+  Trophy,
+  Palette,
+  Presentation,
   LogOut,
   MapPin,
   SlidersHorizontal,
@@ -35,81 +41,53 @@ const localDate = (s) => {
 };
 const logo = (
   <strong className="flex items-center gap-2 text-2xl tracking-tight">
-    <Ticket className="rotate-[-18deg]" color="#e64924" size={32} /> encore
+    <Ticket className="rotate-[-18deg]" color="#cdff59" size={32} /> encore
   </strong>
 );
-function Poster({ event: e }) {
-  const i = [
-    "concert",
-    "theatre",
-    "conference",
-    "sports",
-    "comedy",
-    "workshop",
-  ].indexOf(e.category.toLowerCase());
-  const [bg, ink, accent] = [
-    ["#ff6948", "#321b4e", "#ffdb85"],
-    ["#bbb2fc", "#362466", "#ff6849"],
-    ["#c5e8fd", "#174da4", "#ffffff"],
-    ["#d4ef63", "#194538", "#f9ffe0"],
-    ["#ffc15a", "#ad3026", "#ffdca6"],
-    ["#82ddc5", "#00483c", "#ecfd97"],
-  ][i < 0 ? e.id % 6 : i];
+
+const categories = {
+  concert: [AudioLines, "#c1a6ff"],
+  theatre: [Drama, "#ff9eb7"],
+  conference: [Presentation, "#84cfff"],
+  sports: [Trophy, "#caff65"],
+  comedy: [Mic, "#ffb770"],
+  workshop: [Palette, "#75e7d3"],
+};
+function DateStub({ event }) {
+  const [Icon, color] = categories[event.category.toLowerCase()] ?? [
+    Ticket,
+    "#cee2fa",
+  ];
+  const date = new Date(event.starts_at);
   return (
-    <div className="poster" style={{ background: bg, color: ink }}>
-      <svg
-        viewBox="0 0 360 154"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-      >
-        <circle cx="272" cy="75" r="68" fill={accent} />
-        {Array.from({ length: 20 }, (_, n) =>
-          i === 1 || i === 4 ? (
-            <ellipse
-              key={n}
-              cx="248"
-              cy="79"
-              rx="100"
-              ry="27"
-              transform={"rotate(" + n * 9 + " 248 79)"}
-              stroke={ink}
-              fill="none"
-              strokeWidth="3"
-            />
-          ) : i === 2 || i === 5 ? (
-            <rect
-              key={n}
-              x={145 + n * 6}
-              y={-42 + n * 6}
-              width="128"
-              height="128"
-              transform="rotate(25 260 70)"
-              stroke={ink}
-              fill="none"
-              strokeWidth="3"
-            />
-          ) : (
-            <path
-              key={n}
-              d={
-                "M-10 " +
-                (100 + n * 6) +
-                " Q110 " +
-                (245 - n * 4) +
-                " 192 " +
-                (60 + n * 6) +
-                " T390 " +
-                (50 + n * 6)
-              }
-              stroke={ink}
-              fill="none"
-              strokeWidth="3.6"
-            />
-          ),
-        )}
-      </svg>
-      <span>{e.category}</span>
-    </div>
+    <aside style={{ backgroundColor: color }} aria-hidden="true">
+      <Icon size={30} strokeWidth={1.8} />
+      <div>
+        <strong>{String(date.getDate()).padStart(2, "0")}</strong>
+        {date.toLocaleString("en", { month: "short" })}
+      </div>
+      <i />
+    </aside>
+  );
+}
+function Wave() {
+  return (
+    <svg className="wave" viewBox="0 0 520 180" aria-hidden="true">
+      {Array.from({ length: 90 }, (_, i) => {
+        const x = i * 6,
+          amplitude =
+            Math.sin(i * 0.14) ** 2 * 56 + Math.cos(i * 0.34) ** 2 * 19 + 3;
+        return (
+          <path
+            key={i}
+            stroke={i % 19 === 0 ? "#d0ff63" : "#ae94ff"}
+            strokeWidth="3"
+            strokeLinecap="round"
+            d={`M${x} ${90 - amplitude}v${2 * amplitude}`}
+          />
+        );
+      })}
+    </svg>
   );
 }
 async function api(path, method = "GET", body) {
@@ -213,6 +191,7 @@ function App() {
   if (!session)
     return (
       <main className="auth">
+        <Wave />
         <section>
           {logo}
           <h1>{register ? "Join Encore" : "Welcome back"}</h1>
@@ -316,11 +295,12 @@ function App() {
         </div>
       </header>
       <main className="wrap pb-16">
-        <div className="flex flex-wrap items-center justify-between gap-4 mt-10 mb-7">
+        <div className="hero">
           <div>
-            <small>{mine ? "YOUR TICKETS" : "EVENT CALENDAR"}</small>
+            <Wave />
+            <small>{mine ? "YOUR TICKETS" : "LIVE EVENT GUIDE"}</small>
             <h1>
-              {mine ? "My Bookings" : "Discover events"}
+              {mine ? "My Bookings" : "Find your next show"}
               <b>.</b>
             </h1>
           </div>
@@ -404,7 +384,7 @@ function App() {
         {notice && (
           <p
             role="status"
-            className="flex items-center gap-2 text-emerald-800 my-4"
+            className="flex items-center gap-2 text-lime-300 my-4"
           >
             <Check size={18} />
             {notice}
@@ -423,13 +403,14 @@ function App() {
               : "No events found. Try a different search."}
           </p>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid lg:grid-cols-2 gap-5">
             {items.map((item) => {
               const unavailable = started(item) || item.seats === 0;
               return (
                 <article key={item.id}>
-                  <Poster event={item} />
+                  <DateStub event={item} />
                   <section>
+                    <small>{item.category}</small>
                     <h3>{item.name}</h3>
                     <p>
                       <CalendarDays />
