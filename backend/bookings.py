@@ -23,15 +23,18 @@ def book(id: int, data: TicketRequest, user=Depends(current_user)):
             raise HTTPException(409, "Not enough seats available")
         db.execute(
             text("UPDATE events SET seats=seats-:n WHERE id=:id"),
-            dict(id=id, n=data.tickets),
+            {"id": id, "n": data.tickets},
         )
         return (
             db.execute(
                 text("""INSERT INTO bookings(user_id,event_id,tickets,total_price)
           VALUES(:uid,:id,:n,:total) RETURNING *"""),
-                dict(
-                    uid=user.id, id=id, n=data.tickets, total=event.price * data.tickets
-                ),
+                {
+                    "uid": user.id,
+                    "id": id,
+                    "n": data.tickets,
+                    "total": event.price * data.tickets,
+                },
             )
             .mappings()
             .one()
@@ -40,7 +43,7 @@ def book(id: int, data: TicketRequest, user=Depends(current_user)):
 
 def locked_event(db, id):
     event = (
-        db.execute(text("SELECT * FROM events WHERE id=:id FOR UPDATE"), dict(id=id))
+        db.execute(text("SELECT * FROM events WHERE id=:id FOR UPDATE"), {"id": id})
         .mappings()
         .first()
     )
@@ -61,7 +64,7 @@ def booking_history(user_id):
                 text("""SELECT b.*, e.name,e.category,e.venue,e.starts_at,e.code
         FROM bookings b JOIN events e ON e.id=b.event_id
         WHERE b.user_id=:uid ORDER BY b.booked_at DESC"""),
-                dict(uid=user_id),
+                {"uid": user_id},
             )
             .mappings()
             .all()
@@ -73,7 +76,7 @@ def cancel(id: int, user=Depends(current_user)):
     with engine.begin() as db:
         booking = (
             db.execute(
-                text("SELECT * FROM bookings WHERE id=:id FOR UPDATE"), dict(id=id)
+                text("SELECT * FROM bookings WHERE id=:id FOR UPDATE"), {"id": id}
             )
             .mappings()
             .first()
@@ -88,12 +91,12 @@ def cancel(id: int, user=Depends(current_user)):
         ensure_upcoming(event)
         db.execute(
             text("UPDATE events SET seats=seats+:n WHERE id=:id"),
-            dict(id=event.id, n=booking.tickets),
+            {"id": event.id, "n": booking.tickets},
         )
         return (
             db.execute(
                 text("UPDATE bookings SET status='cancelled' WHERE id=:id RETURNING *"),
-                dict(id=id),
+                {"id": id},
             )
             .mappings()
             .one()

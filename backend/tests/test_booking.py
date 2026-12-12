@@ -8,11 +8,11 @@ from sqlalchemy import text
 def state(database, event_id):
     with database.connect() as db:
         seats = db.scalar(
-            text("SELECT seats FROM events WHERE id=:id"), dict(id=event_id)
+            text("SELECT seats FROM events WHERE id=:id"), {"id": event_id}
         )
         rows = (
             db.execute(
-                text("SELECT * FROM bookings WHERE event_id=:id"), dict(id=event_id)
+                text("SELECT * FROM bookings WHERE event_id=:id"), {"id": event_id}
             )
             .mappings()
             .all()

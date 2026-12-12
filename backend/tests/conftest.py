@@ -39,7 +39,7 @@ def client(database):
 @pytest.fixture
 def identity(client, database):
     def create(admin=False):
-        data = dict(email=f"{uuid4().hex}@example.com", password="Testpass123")
+        data = {"email": f"{uuid4().hex}@example.com", "password": "Testpass123"}
         user = client.post("/api/auth/register", json=data).json()
         if admin:
             with database.begin() as db:
@@ -62,15 +62,15 @@ def admin(identity):
 
 @pytest.fixture
 def event():
-    return dict(
-        code=uuid4().hex,
-        name="Night Jazz",
-        venue="Studio",
-        category="Concert",
-        starts_at="2099-04-05T18:00:00Z",
-        price="32.50",
-        seats=4,
-    )
+    return {
+        "code": uuid4().hex,
+        "name": "Night Jazz",
+        "venue": "Studio",
+        "category": "Concert",
+        "starts_at": "2099-04-05T18:00:00Z",
+        "price": "32.50",
+        "seats": 4,
+    }
 
 
 @pytest.fixture

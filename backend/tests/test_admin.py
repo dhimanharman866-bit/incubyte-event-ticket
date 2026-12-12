@@ -54,6 +54,6 @@ def test_duplicate_code_on_create_and_edit_is_rejected(
             db.scalar(text("SELECT count(*) FROM events WHERE code=:code"), event) == 1
         )
         assert (
-            db.scalar(text("SELECT code FROM events WHERE id=:id"), dict(id=other))
+            db.scalar(text("SELECT code FROM events WHERE id=:id"), {"id": other})
             != event["code"]
         )

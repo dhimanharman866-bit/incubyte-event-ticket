@@ -3,7 +3,8 @@
 import os
 from pathlib import Path
 from uuid import uuid4
-from playwright.sync_api import sync_playwright, expect
+
+from playwright.sync_api import expect, sync_playwright
 
 out = Path("docs")
 out.mkdir(exist_ok=True)
@@ -25,7 +26,7 @@ with sync_playwright() as pw:
         scope.locator(f'input[name="{name}"]').fill(value)
 
     def shot(name):
-        page.screenshot(path=out / f"{name}.png", full_page=True)
+        page.screenshot(path=out / f"{name}.png", full_page=True, animations="disabled")
 
     def card(name):
         return page.locator("article").filter(has_text=name).first
@@ -69,15 +70,15 @@ with sync_playwright() as pw:
     sign_in(os.environ["DEMO_EMAIL"], os.environ["DEMO_PASSWORD"])
     click("New event")
     name = "Sundown Sessions"
-    for key, value in dict(
-        name=name,
-        venue="The Terrace",
-        category="Concert",
-        code=uuid4().hex,
-        starts_at="2099-08-01T18:00",
-        price="750",
-        seats="5",
-    ).items():
+    for key, value in {
+        "name": name,
+        "venue": "The Terrace",
+        "category": "Concert",
+        "code": uuid4().hex,
+        "starts_at": "2099-08-01T18:00",
+        "price": "750",
+        "seats": "5",
+    }.items():
         fill(key, value)
     click("Confirm")
     event = card(name)
@@ -96,4 +97,3 @@ with sync_playwright() as pw:
     expect(event).to_have_count(0)
     print("PASS admin login, creation, editing, seat addition and deletion")
     browser.close()
-

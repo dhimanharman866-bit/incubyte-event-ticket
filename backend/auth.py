@@ -42,7 +42,7 @@ def register(data: Credentials):
             INSERT INTO users(email,password_hash) VALUES (:email,:hashed)
             ON CONFLICT(email) DO NOTHING RETURNING id,email,is_admin
         """),
-                dict(email=data.email.lower(), hashed=hashed),
+                {"email": data.email.lower(), "hashed": hashed},
             )
             .mappings()
             .first()
@@ -58,7 +58,7 @@ def login(data: Credentials):
         user = (
             db.execute(
                 text("SELECT * FROM users WHERE email=:email"),
-                dict(email=data.email.lower()),
+                {"email": data.email.lower()},
             )
             .mappings()
             .first()
@@ -68,7 +68,7 @@ def login(data: Credentials):
     ):
         raise HTTPException(401, "Invalid email or password")
     token = issue_token(user.id)
-    return dict(access_token=token, token_type="bearer", is_admin=user.is_admin)
+    return {"access_token": token, "token_type": "bearer", "is_admin": user.is_admin}
 
 
 def issue_token(user_id):
@@ -89,7 +89,7 @@ def decode_user_id(token):
         )
         return int(claims["sub"])
     except (jwt.InvalidTokenError, ValueError):
-        raise HTTPException(401, "Please sign in")
+        raise HTTPException(401, "Please sign in") from None
 
 
 def current_user(token=Depends(HTTPBearer(auto_error=False))):
@@ -97,7 +97,7 @@ def current_user(token=Depends(HTTPBearer(auto_error=False))):
     with engine.connect() as db:
         user = (
             db.execute(
-                text("SELECT id,email,is_admin FROM users WHERE id=:id"), dict(id=uid)
+                text("SELECT id,email,is_admin FROM users WHERE id=:id"), {"id": uid}
             )
             .mappings()
             .first()

@@ -21,12 +21,12 @@ def main():
         db.execute(
             text("""INSERT INTO users(email,password_hash,is_admin)
             VALUES(:email,:password,true)"""),
-            dict(
-                email=account.email.lower(),
-                password=bcrypt.hashpw(
+            {
+                "email": account.email.lower(),
+                "password": bcrypt.hashpw(
                     account.password.encode(), bcrypt.gensalt()
                 ).decode(),
-            ),
+            },
         )
         if args.sample:
             seed(db)
@@ -48,15 +48,15 @@ def seed(db):
         db.execute(
             text("""INSERT INTO events(code,name,category,venue,price,seats,starts_at)
             VALUES(:code,:name,:category,:venue,:price,:seats,:start) ON CONFLICT(code) DO NOTHING"""),
-            dict(
-                code=f"DEMO-{i}",
-                name=name,
-                category=category,
-                venue=venue,
-                price=price,
-                seats=seats,
-                start=start,
-            ),
+            {
+                "code": f"DEMO-{i}",
+                "name": name,
+                "category": category,
+                "venue": venue,
+                "price": price,
+                "seats": seats,
+                "start": start,
+            },
         )
 
 

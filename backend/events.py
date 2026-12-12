@@ -26,7 +26,7 @@ def events(
 ):
     filters = ["starts_at > now()"]
     params = {}
-    for field, value in dict(name=name, venue=venue, category=category).items():
+    for field, value in {"name": name, "venue": venue, "category": category}.items():
         if value:
             filters.append(f"{field} ILIKE :{field}")
             params[field] = f"%{value}%"
@@ -81,9 +81,11 @@ def change_event(sql, **params):
             return result
     except IntegrityError as error:
         if error.orig.pgcode == "23503":
-            raise HTTPException(409, "Events with booking history cannot be deleted")
+            raise HTTPException(
+                409, "Events with booking history cannot be deleted"
+            ) from error
         if error.orig.pgcode == "23505":
-            raise HTTPException(409, "Event code already exists")
+            raise HTTPException(409, "Event code already exists") from error
         raise
 
 

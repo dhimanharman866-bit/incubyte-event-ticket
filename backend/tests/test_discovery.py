@@ -28,13 +28,13 @@ def test_each_search_filter_includes_and_excludes_correctly(client, customer, se
         starts_at="2099-06-01T18:00:00Z",
     )
     for query in [
-        dict(name="jAz"),
-        dict(venue="tud"),
-        dict(category="concert"),
-        dict(date_to="2099-04-05"),
-        dict(max_price="32.50"),
-        dict(date_from="2099-06-01"),
-        dict(min_price=45),
+        {"name": "jAz"},
+        {"venue": "tud"},
+        {"category": "concert"},
+        {"date_to": "2099-04-05"},
+        {"max_price": "32.50"},
+        {"date_from": "2099-06-01"},
+        {"min_price": 45},
     ]:
         response = client.get("/api/events/search", headers=customer, params=query)
         assert response.status_code == 200
