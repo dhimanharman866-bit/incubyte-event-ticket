@@ -73,38 +73,79 @@ def issue_token(user_id):
         algorithm="HS256",
     )
 
-from fastapi import Depends
-from fastapi.security import HTTPBearer
+
 from datetime import date
 from decimal import Decimal
 
-def current_user(token=Depends(HTTPBearer(auto_error=False))):
+from fastapi import Depends
+from fastapi.security import HTTPBearer
+
+
+def decode_user_id(token):
     try:
-        claims=jwt.decode(token.credentials if token else "",os.environ["JWT_SECRET"],algorithms=["HS256"],options={"require":["exp","sub"]})
-        uid=int(claims["sub"])
-    except (jwt.InvalidTokenError,ValueError):
-        raise HTTPException(401,"Please sign in")
+        claims = jwt.decode(
+            token.credentials if token else "",
+            os.environ["JWT_SECRET"],
+            algorithms=["HS256"],
+            options={"require": ["exp", "sub"]},
+        )
+        return int(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError):
+        raise HTTPException(401, "Please sign in")
+
+
+def current_user(token=Depends(HTTPBearer(auto_error=False))):
+    uid = decode_user_id(token)
     with engine.connect() as db:
-        user=db.execute(text("SELECT id,email,is_admin FROM users WHERE id=:id"),dict(id=uid)).mappings().first()
+        user = (
+            db.execute(
+                text("SELECT id,email,is_admin FROM users WHERE id=:id"), dict(id=uid)
+            )
+            .mappings()
+            .first()
+        )
     if not user:
-        raise HTTPException(401,"Please sign in")
+        raise HTTPException(401, "Please sign in")
     return user
+
 
 @app.get("/api/events")
 @app.get("/api/events/search")
-def events(name:str="",venue:str="",category:str="",date_from:date|None=None,date_to:date|None=None,min_price:Decimal|None=None,max_price:Decimal|None=None,user=Depends(current_user)):
-    filters=["starts_at > now()"]
-    params={}
-    for field,value in dict(name=name,venue=venue,category=category).items():
+def events(
+    name: str = "",
+    venue: str = "",
+    category: str = "",
+    date_from: date | None = None,
+    date_to: date | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
+    user=Depends(current_user),
+):
+    filters = ["starts_at > now()"]
+    params = {}
+    for field, value in dict(name=name, venue=venue, category=category).items():
         if value:
             filters.append(f"{field} ILIKE :{field}")
-            params[field]=f"%{value}%"
-    for key,value,expression in [
-        ("date_from",date_from,"(starts_at AT TIME ZONE 'UTC')::date >= :date_from"),
-        ("date_to",date_to,"(starts_at AT TIME ZONE 'UTC')::date <= :date_to"),
-        ("min_price",min_price,"price >= :min_price"),("max_price",max_price,"price <= :max_price")]:
+            params[field] = f"%{value}%"
+    for key, value, expression in [
+        ("date_from", date_from, "(starts_at AT TIME ZONE 'UTC')::date >= :date_from"),
+        ("date_to", date_to, "(starts_at AT TIME ZONE 'UTC')::date <= :date_to"),
+        ("min_price", min_price, "price >= :min_price"),
+        ("max_price", max_price, "price <= :max_price"),
+    ]:
         if value is not None:
             filters.append(expression)
-            params[key]=value
+            params[key] = value
     with engine.connect() as db:
-        return db.execute(text("SELECT * FROM events WHERE "+" AND ".join(filters)+" ORDER BY starts_at,id"),params).mappings().all()
+        return (
+            db.execute(
+                text(
+                    "SELECT * FROM events WHERE "
+                    + " AND ".join(filters)
+                    + " ORDER BY starts_at,id"
+                ),
+                params,
+            )
+            .mappings()
+            .all()
+        )

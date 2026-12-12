@@ -35,37 +35,55 @@ def client(database):
     with TestClient(app) as client:
         yield client
 
+
 from sqlalchemy import text
+
 
 @pytest.fixture
 def identity(client, database):
     def create(admin=False):
-        data = dict(email=f"{uuid4().hex}@example.com",password="Testpass123")
-        user = client.post("/api/auth/register",json=data).json()
+        data = dict(email=f"{uuid4().hex}@example.com", password="Testpass123")
+        user = client.post("/api/auth/register", json=data).json()
         if admin:
             with database.begin() as db:
-                db.execute(text("UPDATE users SET is_admin=true WHERE id=:id"),user)
-        token = client.post("/api/auth/login",json=data).json()["access_token"]
-        return {"Authorization":f"Bearer {token}"}
+                db.execute(text("UPDATE users SET is_admin=true WHERE id=:id"), user)
+        token = client.post("/api/auth/login", json=data).json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
     return create
+
 
 @pytest.fixture
 def customer(identity):
     return identity()
 
+
 @pytest.fixture
 def admin(identity):
     return identity(True)
 
-@pytest.fixture
-def event():
-    return dict(code=uuid4().hex,name="Night Jazz",venue="Studio",category="Concert",starts_at="2099-04-05T18:00:00Z",price="32.50",seats=4)
 
 @pytest.fixture
-def seed(database,event):
+def event():
+    return dict(
+        code=uuid4().hex,
+        name="Night Jazz",
+        venue="Studio",
+        category="Concert",
+        starts_at="2099-04-05T18:00:00Z",
+        price="32.50",
+        seats=4,
+    )
+
+
+@pytest.fixture
+def seed(database, event):
     def insert(**changes):
         with database.begin() as db:
-            return db.scalar(text("""INSERT INTO events(code,name,venue,category,starts_at,price,seats)
+            return db.scalar(
+                text("""INSERT INTO events(code,name,venue,category,starts_at,price,seats)
                 VALUES(:code,:name,:venue,:category,:starts_at,:price,:seats) RETURNING id"""),
-                {**event,"code":uuid4().hex,**changes})
+                {**event, "code": uuid4().hex, **changes},
+            )
+
     return insert
