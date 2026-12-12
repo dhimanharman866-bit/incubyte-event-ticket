@@ -326,3 +326,10 @@ def cancel(id: int, user=Depends(current_user)):
 def ensure_upcoming(event):
     if event.starts_at <= datetime.now(timezone.utc):
         raise HTTPException(409, "Event has started")
+
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request,error):
+    return JSONResponse(status_code=422,content={"detail":[{"loc":e["loc"],"msg":e["msg"]} for e in error.errors()]})
