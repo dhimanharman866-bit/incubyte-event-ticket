@@ -290,3 +290,19 @@ def booking_history(user_id):
             .mappings()
             .all()
         )
+
+@app.post("/api/bookings/{id}/cancel")
+def cancel(id:int,user=Depends(current_user)):
+    with engine.begin() as db:
+        booking=db.execute(text("SELECT * FROM bookings WHERE id=:id FOR UPDATE"),dict(id=id)).mappings().first()
+        if not booking:
+            raise HTTPException(404,"Booking not found")
+        if booking.user_id!=user.id:
+            raise HTTPException(403,"Only the owner can cancel")
+        if booking.status!="confirmed":
+            raise HTTPException(409,"Already cancelled")
+        event=locked_event(db,booking.event_id)
+        if event.starts_at<=datetime.now(timezone.utc):
+            raise HTTPException(409,"Event has started")
+        db.execute(text("UPDATE events SET seats=seats+:n WHERE id=:id"),dict(id=event.id,n=booking.tickets))
+        return db.execute(text("UPDATE bookings SET status='cancelled' WHERE id=:id RETURNING *"),dict(id=id)).mappings().one()
